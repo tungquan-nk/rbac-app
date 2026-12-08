@@ -49,7 +49,11 @@ router.get("/", requirePermission("users:read"), async (req, res) => {
   if (q.status && !["active", "locked"].includes(q.status))
     details.push(detail("status", "INVALID_VALUE", "status phải là active hoặc locked."));
   // TODO: kiểm tra roleId (ObjectId hợp lệ) và q (tối thiểu 2 ký tự)
-  if (details.length) return fail(res, 400, "INVALID_QUERY_PARAMETER", "Tham số truy vấn không hợp lệ.", details);
+  if (q.roleId !== undefined && !isObjectId(q.roleId)) details.push(detail("roleId", "INVALID_VALUE", "roleId phải là ObjectId hợp lệ."));
+
+  if (q.q !== undefined && String(q.q).trim().length < 2) return fail(res, 400, "INVALID_QUERY_PARAMETER", "Tham số truy vấn không hợp lệ.", details);
+
+  if (details.length) details.push(detail("q", "INVALID_VALUE", "Từ khóa tìm kiếm phải có tối thiểu 2 ký tự."));
 
   const filter = { status: q.status || { $ne: "deleted" } };
   if (q.roleId) filter.roles = q.roleId; // mảng chứa phần tử roleId
