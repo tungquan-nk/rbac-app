@@ -51,9 +51,10 @@ router.get("/", requirePermission("users:read"), async (req, res) => {
   // TODO: kiểm tra roleId (ObjectId hợp lệ) và q (tối thiểu 2 ký tự)
   if (q.roleId !== undefined && !isObjectId(q.roleId)) details.push(detail("roleId", "INVALID_VALUE", "roleId phải là ObjectId hợp lệ."));
 
-  if (q.q !== undefined && String(q.q).trim().length < 2) return fail(res, 400, "INVALID_QUERY_PARAMETER", "Tham số truy vấn không hợp lệ.", details);
+  if (q.q !== undefined && String(q.q).trim().length < 2)
+    details.push(detail("q", "INVALID_VALUE", "Từ khóa tìm kiếm phải có tối thiểu 2 ký tự."));
 
-  if (details.length) details.push(detail("q", "INVALID_VALUE", "Từ khóa tìm kiếm phải có tối thiểu 2 ký tự."));
+  if (details.length) return fail(res, 400, "INVALID_QUERY_PARAMETER", "Tham số truy vấn không hợp lệ.", details);
 
   const filter = { status: q.status || { $ne: "deleted" } };
   if (q.roleId) filter.roles = q.roleId; // mảng chứa phần tử roleId
@@ -80,6 +81,7 @@ router.post("/", requirePermission("users:create"), async (req, res) => {
   else if (!PASSWORD_RE.test(body.password))
     details.push(detail("password", "WEAK_PASSWORD", "Mật khẩu tối thiểu 8 ký tự, có chữ hoa, chữ số và ký tự đặc biệt."));
   // TODO: roleIds (nếu có) phải là mảng ObjectId hợp lệ
+  if (body.roleIds !== undefined && !isObjectId(body.roleIds))
   if (details.length) return fail(res, 400, "VALIDATION_ERROR", "Dữ liệu đầu vào không hợp lệ.", details);
 
   // 2. Vai trò: có roleIds -> cần roles:assign, mọi role phải tồn tại, không vượt quyền người gọi
@@ -92,6 +94,9 @@ router.post("/", requirePermission("users:create"), async (req, res) => {
     if (roles.length !== roleIds.length)
       return fail(res, 400, "ROLE_NOT_FOUND", "Có role không tồn tại trong roleIds.");
     // TODO: dùng missingPermissions(...) -> 403 PRIVILEGE_ESCALATION
+    const missing = missingPermissions(req.role.permissions, req.permissions);
+    if (missing.length) return fail(res, 403, "PRIVILEGE_ESCALATION", `Không thể gán role
+'${req.role.code}' vì bạn không có quyền: ${missing.join(", ")}.`);
   } else {
     roles = await Role.find({ code: "member" }); // mặc định
   }
