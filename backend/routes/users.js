@@ -124,6 +124,32 @@ router.get("/:userId", requirePermission("users:read"), loadUser, (req, res) =>
 // PATCH /users/:userId
 router.patch("/:userId", requirePermission("users:update"), loadUser, async (req, res) => {
   /* 2.5 */
+  const body = req.body || {};
+  const details = notAllowedFields(body, ["fullName", "phone", "email", "status"]);
+
+  if (body.status !== undefined && !["active", "locked"].includes(body.status)) {
+    details.push(detail("status", "INVALID_VALUE", "status phải là active hoặc locked."));
+  }
+
+  if (details.length) return fail(res, 400, "VALIDATION_ERROR", "Dữ liệu đầu vào không hợp lệ.", details);
+
+  if (body.status === "locked" && (String(req.target._id) === String(req.user._id))) 
+    return fail(res, 403, "SELF_ACTION_FORBIDDEN", "Người dùng không thể tự khóa chính mình.");
+
+  if (body.status === "locked" && req.target.status === "active") {
+    if (await isLastSuperAdmin(req.target)) {
+      return fail(res, 409, "LAST_SUPER_ADMIN", "Quản trị viên tối cao cuối cùng không thể bị locked.");
+    }
+  }
+
+  if (body.email !== undefined && (await User.exists({_id: { $ne: req.target._id }, email: String(body.email).trim().toLowerCase() })))
+    return fail(res, 409, "EMAIL_ALREADY_EXISTS", "Email đã được sử dụng.");
+
+  for (const k of ["fullName", "phone", "email", "status"]) {
+    if (k in body) req.target[k] = body[k];
+  }
+  await req.target.save();
+  res.json(userView(req.target));
 });
 
 // DELETE /users/:userId
