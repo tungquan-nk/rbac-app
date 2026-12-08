@@ -64,8 +64,8 @@ const ROLES = [
   },
 
   {
-    code: "viewer",
-    name: "Người theo dõi",
+    code: "tro-giang",
+    name: "Trợ giảng",
     isSystem: false,
     permissions: [
       "users:read",
@@ -144,8 +144,8 @@ const USERS = [
     email: "gemini@sis.hust.edu.vn",
     fullName: "Gemini",
     phone: null,
-    password: "Viewer@2026",
-    roles: ["viewer"],
+    password: "Trogiang@2026",
+    roles: ["tro-giang"],
   },
 ];
 
