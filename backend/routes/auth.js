@@ -27,11 +27,13 @@ router.post("/auth/tokens", async (req, res) => {
   if (!ok)
     return fail(res, 401, "INVALID_CREDENTIALS", "Email hoặc mật khẩu không đúng.");
 
-  // TODO: tài khoản locked -> 403 ACCOUNT_LOCKED
+  if (user.status === "locked") {
+    return fail(res, 403, "ACCOUNT_LOCKED", "Tài khoản đã bị khóa.");
+  }
 
   user.lastLoginAt = new Date();
   await user.save();
-s
+
   const accessToken = jwt.sign({ sub: String(user._id) }, process.env.JWT_SECRET, {
     expiresIn: ACCESS_TTL,
   });

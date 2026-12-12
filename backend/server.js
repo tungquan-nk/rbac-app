@@ -39,7 +39,12 @@ app.use((err, req, res, next) => {
     return fail(res, 400, "VALIDATION_ERROR", "Dữ liệu đầu vào không hợp lệ.", details);
   }
   if (err.code === 11000) {
-    // TODO: xác định trường bị trùng từ err.keyPattern -> EMAIL_ALREADY_EXISTS / ROLE_CODE_EXISTS
+    if (err.keyPattern && err.keyPattern.email) {
+      return fail(res, 409, "EMAIL_ALREADY_EXISTS", "Email đã được sử dụng.");
+    }
+    if (err.keyPattern && err.keyPattern.code) {
+      return fail(res, 409, "ROLE_CODE_EXISTS", "Mã vai trò đã tồn tại.");
+    }
     return fail(res, 409, "CONFLICT", "Dữ liệu bị trùng.");
   }
   console.error(err); // chi tiết chỉ ghi log phía server
