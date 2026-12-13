@@ -56,7 +56,9 @@
   <script type="text/babel">
     // 3.3. Axios instance và interceptor
     const { useState, useEffect, useCallback, useRef } = React;
-    const API_BASE = "http://localhost:3001/api/v1";
+    const API_BASE = ["localhost", "127.0.0.1"].includes(window.location.hostname)
+  ? "http://localhost:3001/api/v1"
+  : "https://rbac-app-gala.onrender.com/api/v1";
     const TOKEN_KEY = "rbac_token";
     const getToken = () => sessionStorage.getItem(TOKEN_KEY);
     const setToken = (t) => (t ? sessionStorage.setItem(TOKEN_KEY, t) : sessionStorage.removeItem(TOKEN_KEY));
